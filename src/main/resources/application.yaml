@@ -4,7 +4,7 @@ hmdp:
   upload-dir: ${HMDP_IMAGE_UPLOAD_DIR:./imgs}
 spring:
   application:
-    name: hmdp
+    name: campus-youxuan
   datasource:
     driver-class-name: com.mysql.jdbc.Driver
     url: ${HMDP_DB_URL:jdbc:mysql://127.0.0.1:3306/hmdp?useSSL=false&serverTimezone=UTC}
