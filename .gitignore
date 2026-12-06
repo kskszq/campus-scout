@@ -1,0 +1,45 @@
+HELP.md
+target/
+/imgs/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### VS Code ###
+.vscode/
+
+# Local Nginx and environment files
+/logs/
+/client_body_temp/
+/proxy_temp/
+/fastcgi_temp/
+/uwsgi_temp/
+/scgi_temp/
+.env
+.env.*
+!.env.example
