@@ -1,26 +1,134 @@
 # 校园优选
 
-用于练习 Redis 在校园生活服务与点评场景中的应用。代码基于 Redis 实战课程示例整理。
+校园优选是一个面向校园周边生活服务的点评项目。用户可以查找商铺、浏览和发布探店笔记、关注其他用户、参与优惠券秒杀。项目基于 Redis 实战课程示例整理，重点展示 Redis 在登录、缓存、地理位置查询和异步下单中的用法。
 
-| 目录 | 内容 |
+## 功能一览
+
+| 模块 | 功能 |
 | --- | --- |
-| `src/main/java` | Spring Boot 后端，包含登录、商铺缓存、优惠券秒杀、签到和探店笔记 |
-| `src/main/resources/db/hmdp.sql` | MySQL 表结构和演示数据 |
-| `frontend/` | HTML、Vue、Axios、样式、图片和 Nginx 配置 |
+| 用户 | 手机号验证码登录、查看个人资料、按天签到、查询当月连续签到天数 |
+| 商铺 | 按分类或名称查找商铺，查看详情，传入经纬度时查询附近商铺 |
+| 探店笔记 | 发布图文笔记、浏览热门内容、点赞和查看点赞用户 |
+| 社交 | 关注与取消关注、查看共同关注、滚动加载关注动态 |
+| 优惠券 | 查看商铺优惠券、创建秒杀券、抢券后异步写入订单 |
+
+## 技术栈与结构
+
+| 层级 | 技术 |
+| --- | --- |
+| 前端 | HTML、CSS、Vue 2、Element UI、Axios |
+| 后端 | Java 8、Spring Boot 2.3、MyBatis-Plus、Maven |
+| 数据与并发 | MySQL、Redis、Lettuce、Redisson |
+| 本地网关 | Nginx 提供静态页面，将 `/api/` 请求转发给后端 |
+
+```mermaid
+flowchart LR
+    Browser["浏览器"] --> Nginx["Nginx :8080"]
+    Nginx -->|API 请求| Backend["Spring Boot :8081"]
+    Backend --> Mysql["MySQL"]
+    Backend --> Redis["Redis"]
+```
+
+MySQL 保存商铺、用户、笔记、关注关系和订单。Redis 保存验证码、登录态、缓存和业务索引，并通过 Stream 传递秒杀订单消息。
+
+## Redis 用在了哪些地方
+
+| 场景 | 数据结构或机制 | 当前实现 |
+| --- | --- | --- |
+| 验证码与登录态 | String、Hash | 用 `login:code:{phone}` 保存验证码，用 `login:token:{token}` 保存用户信息。请求拦截器读取登录态并续期。 |
+| 商铺详情缓存 | String | 先读缓存，未命中时查 MySQL。对不存在的店铺短暂缓存空值，减少重复查库。商铺更新后删除对应缓存。 |
+| 附近商铺 | GEO | 按商铺类别建立位置索引，先用 Redis 查询附近店铺 ID 和距离，再查 MySQL 获取详情。 |
+| 点赞和关注动态 | ZSet | 用时间戳给点赞和动态排序，查询关注动态时用时间戳和偏移量滚动分页。 |
+| 共同关注 | Set | 对两位用户的关注集合求交集，再查询对应用户资料。 |
+| 用户签到 | Bitmap | 每个用户每月一张位图，每天对应一位，从当天向前统计连续签到天数。 |
+| 秒杀下单 | Lua、Set、Stream、Redisson | Lua 校验库存与重复购买、扣减 Redis 库存并入队。后台线程消费消息，用分布式锁保护同一用户的下单流程。 |
+
+商铺详情当前启用的是缓存空值方案。`CacheClient` 中还保留了互斥锁和逻辑过期两种缓存重建实现。
+
+### 秒杀请求如何处理
+
+1. 创建秒杀券时，后端把活动信息写入数据库，并初始化 Redis 库存。
+2. 用户提交抢券请求后，`seckill.lua` 检查库存和购买记录。条件满足时，脚本扣减 Redis 库存、记录购买用户，再将订单写入 `stream.orders`。
+3. 接口返回订单 ID，消费线程读取消息后检查重复订单，按库存条件更新 MySQL 并保存订单。
+
+## 目录导览
+
+| 路径 | 内容 |
+| --- | --- |
+| [frontend/](frontend/) | 首页、登录、店铺详情、探店笔记页面以及静态资源 |
+| [frontend/nginx.conf](frontend/nginx.conf) | 前端静态服务、API 转发和上传图片映射 |
+| [src/main/java/com/hmdp/controller/](src/main/java/com/hmdp/controller/) | 用户、商铺、笔记和优惠券的 HTTP 接口 |
+| [src/main/java/com/hmdp/service/impl/](src/main/java/com/hmdp/service/impl/) | 登录、缓存、关注、签到和下单逻辑 |
+| [src/main/java/com/hmdp/utils/](src/main/java/com/hmdp/utils/) | 缓存工具、Redis 键名、订单 ID 生成和请求拦截器 |
+| [src/main/resources/](src/main/resources/) | Spring Boot 配置、数据库初始化 SQL 和 Redis Lua 脚本 |
+| [src/test/java/com/hmdp/](src/test/java/com/hmdp/) | GEO 数据导入、ID 生成、缓存与 HyperLogLog 演示 |
 
 ## 本地运行
 
-1. 安装 JDK 8、Maven、MySQL、Redis 6.2 或更新版本，以及 Nginx。
-2. 创建 `hmdp` 数据库并导入 `src/main/resources/db/hmdp.sql`。在应用使用的 Redis 数据库中执行 `XGROUP CREATE stream.orders g1 0 MKSTREAM` 初始化秒杀订单消费组。
-3. 按需要设置下表中的环境变量，在仓库根目录运行 `mvn spring-boot:run`。后端默认监听 `8081`。
-4. 在仓库根目录创建 `logs` 目录，以仓库根目录为 Nginx 的 `-p` 前缀，使用 `-c frontend/nginx.conf` 启动。浏览器访问 [本地页面](http://127.0.0.1:8080)。配置转发 `/api/` 请求，默认从仓库根目录的 `imgs/` 读取新上传的图片。
+准备 JDK 8、Maven、MySQL、Redis 6.2 或更新版本以及 Nginx。以下命令在 Windows PowerShell 中运行，从仓库根目录开始。
+
+### 1. 初始化 MySQL
+
+新建本地演示数据库 `hmdp`。初始化脚本会重建同名表，请使用专用的演示库。
+
+```powershell
+mysql -u root -p -e "CREATE DATABASE hmdp CHARACTER SET utf8mb4;"
+mysql --default-character-set=utf8mb4 -u root -p -D hmdp -e "source src/main/resources/db/hmdp.sql"
+```
+
+### 2. 初始化 Redis 消费组
+
+在应用连接的 Redis 实例中创建秒杀订单消费组。出现 `BUSYGROUP` 表示该组已经存在。
+
+```powershell
+redis-cli XGROUP CREATE stream.orders g1 0 MKSTREAM
+```
+
+### 3. 启动后端
+
+根据本地配置设置下列环境变量。如果 MySQL 设置了密码，在启动前设置 `HMDP_DB_PASSWORD`。后端默认监听端口 `8081`。
 
 | 环境变量 | 默认值 |
 | --- | --- |
-| `HMDP_DB_URL` | 本机 MySQL 的 `hmdp` 数据库 |
+| `HMDP_DB_URL` | 本机 MySQL `3306` 端口的 `hmdp` 数据库 |
 | `HMDP_DB_USERNAME` | `root` |
 | `HMDP_DB_PASSWORD` | 空 |
 | `HMDP_REDIS_HOST` | `127.0.0.1` |
 | `HMDP_REDIS_PORT` | `6379` |
 | `HMDP_REDIS_PASSWORD` | 空 |
-| `HMDP_IMAGE_UPLOAD_DIR` | `./imgs` |
+| `HMDP_IMAGE_UPLOAD_DIR` | 仓库根目录下的 `./imgs` |
+
+```powershell
+mvn spring-boot:run
+```
+
+### 4. 启动前端
+
+保持后端运行，另开一个终端。若 `nginx` 未加入 PATH，用本机的 Nginx 可执行文件路径替换命令中的 `nginx`。
+
+```powershell
+New-Item -ItemType Directory -Force logs | Out-Null
+$nginxPrefix = (Get-Location).Path.Replace('\', '/') + '/'
+nginx -p $nginxPrefix -c frontend/nginx.conf
+```
+
+打开 [校园优选首页](http://127.0.0.1:8080/)。可先访问 [商铺分类接口](http://127.0.0.1:8080/api/shop-type/list)，确认页面、Nginx 转发和数据库查询能连通。登录时从后端 DEBUG 日志读取演示验证码。
+
+## 主要接口
+
+下表是后端路径。从 Nginx 访问时，路径前加 `/api`。
+
+| 用途 | 方法与路径 |
+| --- | --- |
+| 获取验证码、登录 | `POST /user/code?phone={phone}`、`POST /user/login` |
+| 商铺分类、详情、同类商铺 | `GET /shop-type/list`、`GET /shop/{id}`、`GET /shop/of/type` |
+| 发布笔记、点赞、关注动态 | `POST /blog`、`PUT /blog/like/{id}`、`GET /blog/of/follow` |
+| 共同关注 | `GET /follow/common/{id}` |
+| 签到、连续签到统计 | `POST /user/sign`、`GET /user/sign/count` |
+| 查看商铺优惠券、秒杀下单 | `GET /voucher/list/{shopId}`、`POST /voucher-order/seckill/{id}` |
+
+## 演示范围
+
+- 附近商铺依赖 Redis GEO 索引。导入演示库后，可运行 `mvn "-Dtest=HmDianPingApplicationTests#loadShopData" test` 写入索引。
+- 验证码通过后端日志演示。登出接口待实现，HyperLogLog UV 统计保留在测试中。
+- 秒杀消息从 `stream.orders` 消费，当前确认代码使用的键是 `s1`。因此订单处理后，对应的待确认记录可能仍留在 `stream.orders`。
