@@ -2,6 +2,10 @@ server:
   port: 8081
 hmdp:
   upload-dir: ${HMDP_IMAGE_UPLOAD_DIR:./imgs}
+  kafka:
+    order-topic: ${HMDP_KAFKA_ORDER_TOPIC:campus.seckill.orders}
+    order-replicas: ${HMDP_KAFKA_ORDER_REPLICAS:1}
+    outbox-delay-ms: 250
 spring:
   application:
     name: campus-youxuan
@@ -20,6 +24,21 @@ spring:
         max-idle: 10
         min-idle: 1
         time-between-eviction-runs: 10s
+  kafka:
+    bootstrap-servers: ${HMDP_KAFKA_BOOTSTRAP_SERVERS:127.0.0.1:9092}
+    producer:
+      acks: all
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      properties:
+        enable.idempotence: true
+        max.block.ms: 5000
+    consumer:
+      group-id: ${HMDP_KAFKA_ORDER_GROUP:campus-seckill-orders}
+      enable-auto-commit: false
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
   jackson:
     default-property-inclusion: non_null # JSON处理时忽略非空字段
 mybatis-plus:

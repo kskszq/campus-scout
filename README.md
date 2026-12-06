@@ -18,7 +18,7 @@
 | --- | --- |
 | 前端 | HTML、CSS、Vue 2、Element UI、Axios |
 | 后端 | Java 8、Spring Boot 2.3、MyBatis-Plus、Maven |
-| 数据与并发 | MySQL、Redis、Lettuce、Redisson |
+| 数据与并发 | MySQL、Redis、Lettuce、Kafka |
 | 本地网关 | Nginx 提供静态页面，将 `/api/` 请求转发给后端 |
 
 ```mermaid
@@ -27,9 +27,10 @@ flowchart LR
     Nginx -->|API 请求| Backend["Spring Boot :8081"]
     Backend --> Mysql["MySQL"]
     Backend --> Redis["Redis"]
+    Backend --> Kafka["Kafka"]
 ```
 
-MySQL 保存商铺、用户、笔记、关注关系和订单。Redis 保存验证码、登录态、缓存和业务索引，并通过 Stream 传递秒杀订单消息。
+MySQL 保存商铺、用户、笔记、关注关系和订单。Redis 保存验证码、登录态、缓存和业务索引。Kafka 在后台发布器和订单消费者之间传递秒杀消息。
 
 ## Redis 用在了哪些地方
 
@@ -41,15 +42,15 @@ MySQL 保存商铺、用户、笔记、关注关系和订单。Redis 保存验�
 | 点赞和关注动态 | ZSet | 用时间戳给点赞和动态排序，查询关注动态时用时间戳和偏移量滚动分页。 |
 | 共同关注 | Set | 对两位用户的关注集合求交集，再查询对应用户资料。 |
 | 用户签到 | Bitmap | 每个用户每月一张位图，每天对应一位，从当天向前统计连续签到天数。 |
-| 秒杀下单 | Lua、Set、Stream、Redisson | Lua 校验库存与重复购买、扣减 Redis 库存并入队。后台线程消费消息，用分布式锁保护同一用户的下单流程。 |
+| 秒杀下单 | Lua、Set、ZSet、Kafka | Lua 校验库存和重复购买、预扣 Redis 库存并登记待发送事件。Kafka 消费者在一个 MySQL 事务中扣库存、写订单。 |
 
 商铺详情当前启用的是缓存空值方案。`CacheClient` 中还保留了互斥锁和逻辑过期两种缓存重建实现。
 
 ### 秒杀请求如何处理
 
 1. 创建秒杀券时，后端把活动信息写入数据库，并初始化 Redis 库存。
-2. 用户提交抢券请求后，`seckill.lua` 检查库存和购买记录。条件满足时，脚本扣减 Redis 库存、记录购买用户，再将订单写入 `stream.orders`。
-3. 接口返回订单 ID，消费线程读取消息后检查重复订单，按库存条件更新 MySQL 并保存订单。
+2. 用户提交抢券请求后，`seckill.lua` 检查库存和购买记录。条件满足时，脚本扣减 Redis 库存、记录购买用户，再登记待发送的 Kafka 订单事件。
+3. 接口返回已受理的订单 ID。发布器收到 Kafka 确认后移除待发送事件，消费者再检查已有订单并在同一事务中完成扣库存和保存订单。
 
 ## 目录导览
 
@@ -65,7 +66,7 @@ MySQL 保存商铺、用户、笔记、关注关系和订单。Redis 保存验�
 
 ## 本地运行
 
-准备 JDK 8、Maven、MySQL、Redis 6.2 或更新版本以及 Nginx。以下命令在 Windows PowerShell 中运行，从仓库根目录开始。
+准备 JDK 8、Maven、MySQL、Redis 6.2 或更新版本、Kafka 和 Nginx。以下命令在 Windows PowerShell 中运行，从仓库根目录开始。
 
 ### 1. 初始化 MySQL
 
@@ -76,13 +77,9 @@ mysql -u root -p -e "CREATE DATABASE hmdp CHARACTER SET utf8mb4;"
 mysql --default-character-set=utf8mb4 -u root -p -D hmdp -e "source src/main/resources/db/hmdp.sql"
 ```
 
-### 2. 初始化 Redis 消费组
+### 2. 启动 Redis 和 Kafka
 
-在应用连接的 Redis 实例中创建秒杀订单消费组。出现 `BUSYGROUP` 表示该组已经存在。
-
-```powershell
-redis-cli XGROUP CREATE stream.orders g1 0 MKSTREAM
-```
+启动 Redis 和 Kafka，Kafka 默认监听 `127.0.0.1:9092`。主题配置、已有数据库的唯一索引和旧订单切换步骤见 [秒杀订单与 Kafka](docs/seckill-kafka.md)。
 
 ### 3. 启动后端
 
@@ -131,4 +128,4 @@ nginx -p $nginxPrefix -c frontend/nginx.conf
 
 - 附近商铺依赖 Redis GEO 索引。导入演示库后，可运行 `mvn "-Dtest=HmDianPingApplicationTests#loadShopData" test` 写入索引。
 - 验证码通过后端日志演示。登出接口待实现，HyperLogLog UV 统计保留在测试中。
-- 秒杀消息从 `stream.orders` 消费，当前确认代码使用的键是 `s1`。因此订单处理后，对应的待确认记录可能仍留在 `stream.orders`。
+- 秒杀接口返回订单 ID 时，后台落库可能仍在进行。Kafka 消息可重投递，消费者用已有订单和数据库唯一键处理重复请求。
