@@ -1,0 +1,10 @@
+fastapi>=0.115,<1
+httpx>=0.28,<1
+langchain>=1.0,<2
+langchain-core>=1.0,<2
+langchain-openai>=1.0,<2
+langgraph>=1.0,<2
+numpy>=1.26,<3
+openai>=1.109,<3
+redis>=5,<8
+uvicorn>=0.34,<1

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>校园优选 · 智能客服</title>
+  <link rel="stylesheet" href="./css/assistant.css">
+  <script src="./js/assistant.js" defer></script>
+</head>
+<body>
+  <main class="chat">
+    <header>
+      <a href="/" class="home-link">← 校园优选</a>
+      <h1>智能客服</h1>
+    </header>
+    <section id="messages" class="messages" aria-label="对话记录" role="log">
+      <p class="message assistant">你好！你可以问我商家和优惠券信息，也可以查询或申请到店预约。</p>
+    </section>
+    <p id="signin" hidden>请先<a href="./login.html">登录校园优选</a>。</p>
+    <section id="draft" class="draft" aria-label="预约确认" hidden>
+      <strong>请核对预约</strong>
+      <p id="draft-details"></p>
+      <button id="confirm" type="button">确认提交预约</button>
+    </section>
+    <form id="chat-form">
+      <label for="question">你的问题</label>
+      <div class="composer">
+        <input id="question" name="question" placeholder="例如：帮我查一下附近这家店的优惠券" maxlength="800" required>
+        <button id="send" type="submit">发送</button>
+      </div>
+    </form>
+    <p id="status" class="status" role="status"></p>
+  </main>
+</body>
+</html>

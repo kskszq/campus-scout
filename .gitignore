@@ -43,3 +43,8 @@ build/
 .env
 .env.*
 !.env.example
+
+# Python assistant
+.venv/
+__pycache__/
+*.py[cod]

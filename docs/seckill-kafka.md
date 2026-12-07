@@ -17,10 +17,10 @@ ALTER TABLE tb_voucher_order
 
 | 环境变量 | 默认值 |
 | --- | --- |
-| `HMDP_KAFKA_BOOTSTRAP_SERVERS` | `127.0.0.1:9092` |
-| `HMDP_KAFKA_ORDER_TOPIC` | `campus.seckill.orders` |
-| `HMDP_KAFKA_ORDER_GROUP` | `campus-seckill-orders` |
-| `HMDP_KAFKA_ORDER_REPLICAS` | `1` |
+| `CAMPUS_SCOUT_KAFKA_BOOTSTRAP_SERVERS` | `127.0.0.1:9092` |
+| `CAMPUS_SCOUT_KAFKA_ORDER_TOPIC` | `campus.seckill.orders` |
+| `CAMPUS_SCOUT_KAFKA_ORDER_GROUP` | `campus-seckill-orders` |
+| `CAMPUS_SCOUT_KAFKA_ORDER_REPLICAS` | `1` |
 
 ## 失败处理边界
 

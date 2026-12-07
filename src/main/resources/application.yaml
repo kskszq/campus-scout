@@ -5,24 +5,24 @@ server:
     remoteip:
       remote-ip-header: X-Forwarded-For
       internal-proxies: '127\.0\.0\.1|::1|0:0:0:0:0:0:0:1'
-hmdp:
-  upload-dir: ${HMDP_IMAGE_UPLOAD_DIR:./imgs}
+campus-scout:
+  upload-dir: ${CAMPUS_SCOUT_IMAGE_UPLOAD_DIR:./imgs}
   kafka:
-    order-topic: ${HMDP_KAFKA_ORDER_TOPIC:campus.seckill.orders}
-    order-replicas: ${HMDP_KAFKA_ORDER_REPLICAS:1}
+    order-topic: ${CAMPUS_SCOUT_KAFKA_ORDER_TOPIC:campus.seckill.orders}
+    order-replicas: ${CAMPUS_SCOUT_KAFKA_ORDER_REPLICAS:1}
     outbox-delay-ms: 250
 spring:
   application:
-    name: campus-youxuan
+    name: campus-scout
   datasource:
     driver-class-name: com.mysql.jdbc.Driver
-    url: ${HMDP_DB_URL:jdbc:mysql://127.0.0.1:3306/hmdp?useSSL=false&serverTimezone=UTC}
-    username: ${HMDP_DB_USERNAME:root}
-    password: ${HMDP_DB_PASSWORD:}
+    url: ${CAMPUS_SCOUT_DB_URL:jdbc:mysql://127.0.0.1:3306/campus_scout?useSSL=false&serverTimezone=UTC}
+    username: ${CAMPUS_SCOUT_DB_USERNAME:root}
+    password: ${CAMPUS_SCOUT_DB_PASSWORD:}
   redis:
-    host: ${HMDP_REDIS_HOST:127.0.0.1}
-    port: ${HMDP_REDIS_PORT:6379}
-    password: ${HMDP_REDIS_PASSWORD:}
+    host: ${CAMPUS_SCOUT_REDIS_HOST:127.0.0.1}
+    port: ${CAMPUS_SCOUT_REDIS_PORT:6379}
+    password: ${CAMPUS_SCOUT_REDIS_PASSWORD:}
     lettuce:
       pool:
         max-active: 10
@@ -30,7 +30,7 @@ spring:
         min-idle: 1
         time-between-eviction-runs: 10s
   kafka:
-    bootstrap-servers: ${HMDP_KAFKA_BOOTSTRAP_SERVERS:127.0.0.1:9092}
+    bootstrap-servers: ${CAMPUS_SCOUT_KAFKA_BOOTSTRAP_SERVERS:127.0.0.1:9092}
     producer:
       acks: all
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
@@ -39,7 +39,7 @@ spring:
         enable.idempotence: true
         max.block.ms: 5000
     consumer:
-      group-id: ${HMDP_KAFKA_ORDER_GROUP:campus-seckill-orders}
+      group-id: ${CAMPUS_SCOUT_KAFKA_ORDER_GROUP:campus-seckill-orders}
       enable-auto-commit: false
       auto-offset-reset: earliest
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
@@ -47,9 +47,9 @@ spring:
   jackson:
     default-property-inclusion: non_null # JSON处理时忽略非空字段
 mybatis-plus:
-  type-aliases-package: com.hmdp.entity # 别名扫描包
+  type-aliases-package: com.campusscout.entity # 别名扫描包
 logging:
   level:
-    com.hmdp: debug
+    com.campusscout: debug
   pattern:
     dateformat: mm:ss.SSS

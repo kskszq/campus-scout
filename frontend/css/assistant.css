@@ -1,0 +1,63 @@
+:root {
+  color-scheme: light;
+  font: 16px/1.55 system-ui, "Microsoft YaHei", sans-serif;
+  color: #282421;
+  background: #f8f5f0;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+
+.chat {
+  width: min(100% - 2rem, 45rem);
+  margin: 1.75rem auto;
+  padding: clamp(1rem, 4vw, 2rem);
+  border: 1px solid #e9e0d5;
+  border-radius: 1.25rem;
+  background: #fffdf9;
+}
+
+header { border-bottom: 1px solid #e9e0d5; }
+h1 { margin: .25rem 0 .75rem; font-size: clamp(1.45rem, 5vw, 2rem); }
+a { color: #9c3e21; }
+.home-link { text-decoration: none; }
+.home-link:hover { text-decoration: underline; }
+
+.messages {
+  height: clamp(15rem, 48vh, 30rem);
+  padding: 1rem 0;
+  overflow-y: auto;
+}
+
+.message {
+  width: fit-content;
+  max-width: 92%;
+  margin: 0 0 .7rem;
+  padding: .55rem .8rem;
+  border-radius: .8rem;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.assistant { background: #f1ebe2; }
+.user { margin-left: auto; background: #fce4d8; }
+
+.draft {
+  padding: .75rem;
+  margin-bottom: .75rem;
+  border: 1px solid #e5bfae;
+  border-radius: .75rem;
+  background: #fff3ea;
+}
+
+.draft p { margin: .25rem 0 .55rem; }
+
+label { display: block; margin-bottom: .3rem; font-weight: 600; }
+.composer { display: flex; gap: .55rem; }
+
+input, button { font: inherit; border-radius: .55rem; padding: .55rem .75rem; }
+input { flex: 1; min-width: 0; border: 1px solid #c9bcb2; }
+button { border: 0; color: #fff; background: #9c3e21; cursor: pointer; }
+button:disabled { opacity: .6; cursor: default; }
+.status { min-height: 1.55em; margin: .4rem 0 0; color: #78432f; }

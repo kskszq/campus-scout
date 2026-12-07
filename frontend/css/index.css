@@ -13,7 +13,14 @@
     font-size: 14px;
 }
 .search-input{
-    width: 70%;
+    flex: 1;
+    min-width: 0;
+    margin: 0 8px;
+}
+.assistant-entry {
+    color: inherit;
+    white-space: nowrap;
+    margin-right: 8px;
 }
 .type-list {
     height: 25%;
