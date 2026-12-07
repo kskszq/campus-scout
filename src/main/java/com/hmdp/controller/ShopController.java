@@ -5,6 +5,7 @@ import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.hmdp.dto.Result;
 import com.hmdp.entity.Shop;
+import com.hmdp.limiter.annotation.RateLimiter;
 import com.hmdp.service.IShopService;
 import com.hmdp.utils.SystemConstants;
 import org.springframework.web.bind.annotation.*;
@@ -28,6 +29,7 @@ public class ShopController {
      * @param id 商铺id
      * @return 商铺详情数据
      */
+    @RateLimiter(type = RateLimiter.LimitType.IP, window = 10, limit = 30)
     @GetMapping("/{id}")
     public Result queryShopById(@PathVariable("id") Long id) {
         return shopService.queryById(id);
@@ -63,6 +65,7 @@ public class ShopController {
      * @param current 页码
      * @return 商铺列表
      */
+    @RateLimiter(type = RateLimiter.LimitType.IP, window = 10, limit = 30)
     @GetMapping("/of/type")
     public Result queryShopByType(
             @RequestParam("typeId") Integer typeId,
@@ -79,6 +82,7 @@ public class ShopController {
      * @param current 页码
      * @return 商铺列表
      */
+    @RateLimiter(type = RateLimiter.LimitType.IP, window = 10, limit = 30)
     @GetMapping("/of/name")
     public Result queryShopByName(
             @RequestParam(value = "name", required = false) String name,
