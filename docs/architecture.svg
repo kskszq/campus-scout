@@ -1,0 +1,243 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 460" width="980" height="460" role="img" aria-label="校园优选 (Campus Scout) 系统架构图">
+  <style>
+    .canvas-bg { fill: #f8fafc; stroke: #e2e8f0; }
+    .layer-pill { fill: #f1f5f9; stroke: #cbd5e1; }
+    .card { fill: #ffffff; stroke: #cbd5e1; }
+    .card-auth { fill: #ffffff; stroke: #3b82f6; }
+    .card-limit { fill: #ffffff; stroke: #7c3aed; }
+    .card-seckill { fill: #fffaf5; stroke: #ea580c; }
+    .card-redis { fill: #fff5f5; stroke: #dc2626; }
+    .card-mysql { fill: #f0f9ff; stroke: #0284c7; }
+    .zone-seckill { fill: rgba(234, 88, 12, 0.04); stroke: #ea580c; }
+
+    .text-main { fill: #0f172a; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif; }
+    .text-sub { fill: #475569; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif; }
+    .text-mono { fill: #334155; font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace; }
+    .text-accent-limit { fill: #6d28d9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+    .text-accent-seckill { fill: #c2410c; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+
+    .edge-sync { stroke: #64748b; stroke-width: 1.5; fill: none; }
+    .edge-limit { stroke: #7c3aed; stroke-width: 1.8; fill: none; stroke-dasharray: 6 4; animation: flowAnim 1.1s linear infinite; }
+    .edge-seckill { stroke: #ea580c; stroke-width: 1.9; fill: none; stroke-dasharray: 6 4; animation: flowAnim 0.9s linear infinite; }
+
+    .arrow-sync { fill: #64748b; }
+    .arrow-limit { fill: #7c3aed; }
+    .arrow-seckill { fill: #ea580c; }
+
+    @keyframes flowAnim {
+      to { stroke-dashoffset: -20; }
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .canvas-bg { fill: #0d1117; stroke: #30363d; }
+      .layer-pill { fill: #161b22; stroke: #30363d; }
+      .card { fill: #161b22; stroke: #30363d; }
+      .card-auth { fill: #161b22; stroke: #58a6ff; }
+      .card-limit { fill: #161b22; stroke: #a371f7; }
+      .card-seckill { fill: #1c1613; stroke: #f0883e; }
+      .card-redis { fill: #1d1416; stroke: #ff7b72; }
+      .card-mysql { fill: #121d24; stroke: #39c5cf; }
+      .zone-seckill { fill: rgba(240, 136, 62, 0.06); stroke: #f0883e; }
+
+      .text-main { fill: #e6edf3; }
+      .text-sub { fill: #8b949e; }
+      .text-mono { fill: #a5d6ff; }
+      .text-accent-limit { fill: #d2a8ff; }
+      .text-accent-seckill { fill: #ffa657; }
+
+      .edge-sync { stroke: #8b949e; }
+      .edge-limit { stroke: #a371f7; }
+      .edge-seckill { stroke: #f0883e; }
+
+      .arrow-sync { fill: #8b949e; }
+      .arrow-limit { fill: #a371f7; }
+      .arrow-seckill { fill: #f0883e; }
+    }
+  </style>
+
+  <defs>
+    <marker id="m-sync" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="arrow-sync" />
+    </marker>
+    <marker id="m-limit" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="arrow-limit" />
+    </marker>
+    <marker id="m-seckill" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="arrow-seckill" />
+    </marker>
+  </defs>
+
+  <!-- Outer Frame -->
+  <rect x="4" y="4" width="972" height="452" rx="12" class="canvas-bg" stroke-width="1.5" />
+
+  <!-- Header & Legend -->
+  <text x="24" y="30" font-size="17" font-weight="700" class="text-main">系统架构图 · 校园优选 (Campus Scout)</text>
+  <text x="24" y="49" font-size="12" class="text-sub">Spring Boot 2.3 · Vue / H5 · Redis 6 (Lua / Redisson) · Kafka (Outbox 异步削峰) · MySQL</text>
+
+  <!-- Legend -->
+  <g transform="translate(520, 18)">
+    <line x1="0" y1="8" x2="26" y2="8" class="edge-sync" marker-end="url(#m-sync)" />
+    <text x="33" y="12" font-size="11.5" class="text-sub">常规同步调用</text>
+
+    <line x1="122" y1="8" x2="150" y2="8" class="edge-limit" marker-end="url(#m-limit)" />
+    <text x="157" y="12" font-size="11.5" class="text-accent-limit">AOP 滑窗限流链路</text>
+
+    <line x1="272" y1="8" x2="300" y2="8" class="edge-seckill" marker-end="url(#m-seckill)" />
+    <text x="307" y="12" font-size="11.5" class="text-accent-seckill">秒杀 Outbox → Kafka 链路</text>
+  </g>
+
+  <!-- Left Layer Labels -->
+  <g>
+    <rect x="18" y="66" width="66" height="54" rx="7" class="layer-pill" stroke-width="1.2" />
+    <text x="51" y="97" text-anchor="middle" font-size="12.5" font-weight="600" class="text-sub">接入层</text>
+
+    <rect x="18" y="136" width="66" height="56" rx="7" class="layer-pill" stroke-width="1.2" />
+    <text x="51" y="168" text-anchor="middle" font-size="12.5" font-weight="600" class="text-sub">治理层</text>
+
+    <rect x="18" y="210" width="66" height="138" rx="7" class="layer-pill" stroke-width="1.2" />
+    <text x="51" y="274" text-anchor="middle" font-size="12.5" font-weight="600" class="text-sub">业务与</text>
+    <text x="51" y="292" text-anchor="middle" font-size="12.5" font-weight="600" class="text-sub">异步层</text>
+
+    <rect x="18" y="368" width="66" height="74" rx="7" class="layer-pill" stroke-width="1.2" />
+    <text x="51" y="409" text-anchor="middle" font-size="12.5" font-weight="600" class="text-sub">存储层</text>
+  </g>
+
+  <!-- Async Seckill Zone Background -->
+  <rect x="646" y="208" width="314" height="142" rx="9" stroke-dasharray="5 3" stroke-width="1.4" class="zone-seckill" />
+  <text x="803" y="222" text-anchor="middle" font-size="11.5" font-weight="600" class="text-accent-seckill">秒杀异步可靠落库闭环 (Redis Outbox + Kafka)</text>
+
+  <!-- CONNECTIONS (EDGES) -->
+  <!-- Client -> Nginx -->
+  <path d="M 348 93 L 380 93" class="edge-sync" marker-end="url(#m-sync)" />
+  <!-- Nginx -> Auth -->
+  <path d="M 430 120 L 430 133" class="edge-sync" marker-end="url(#m-sync)" />
+  <!-- Auth -> Limiter -->
+  <path d="M 510 164 L 540 164" class="edge-limit" marker-end="url(#m-limit)" />
+  <!-- Auth -> Redis (Token Session) -->
+  <path d="M 268 192 L 268 364" class="edge-sync" stroke-dasharray="3 3" marker-end="url(#m-sync)" />
+
+  <!-- Auth -> User & Blog -->
+  <path d="M 180 192 L 180 213" class="edge-sync" marker-end="url(#m-sync)" />
+  <path d="M 485 192 L 485 202 L 547 202 L 547 213" class="edge-sync" marker-end="url(#m-sync)" />
+
+  <!-- Limiter -> Shop, Seckill, and Redis (via x=454 channel) -->
+  <path d="M 585 192 L 585 202 L 361 202 L 361 213" class="edge-limit" marker-end="url(#m-limit)" />
+  <path d="M 725 192 L 725 225" class="edge-seckill" marker-end="url(#m-seckill)" />
+  <path d="M 556 192 L 556 198 L 454 198 L 454 364" class="edge-limit" marker-end="url(#m-limit)" />
+
+  <!-- Seckill 2x2 Clockwise Flow: 1 -> 2 -> 3 -> 4 -->
+  <path d="M 796 253 L 808 253" class="edge-seckill" marker-end="url(#m-seckill)" />
+  <path d="M 880 278 L 880 291" class="edge-seckill" marker-end="url(#m-seckill)" />
+  <path d="M 810 317 L 798 317" class="edge-seckill" marker-end="url(#m-seckill)" />
+
+  <!-- Seckill <-> Redis (via x=640 channel) -->
+  <path d="M 654 253 L 640 253 L 640 356 L 555 356 L 555 364" class="edge-seckill" marker-end="url(#m-seckill)" />
+  <!-- Consumer -> MySQL -->
+  <path d="M 725 342 L 725 364" class="edge-seckill" marker-end="url(#m-seckill)" />
+
+  <!-- Services -> Storage -->
+  <path d="M 180 344 L 180 364" class="edge-sync" marker-end="url(#m-sync)" />
+  <path d="M 361 344 L 361 364" class="edge-sync" marker-end="url(#m-sync)" />
+  <path d="M 398 344 L 398 359 L 635 359 L 635 364" class="edge-sync" marker-end="url(#m-sync)" />
+  <path d="M 515 344 L 515 364" class="edge-sync" marker-end="url(#m-sync)" />
+  <path d="M 555 344 L 555 353 L 672 353 L 672 364" class="edge-sync" marker-end="url(#m-sync)" />
+  <path d="M 595 344 L 595 360 L 905 360 L 905 364" class="edge-sync" marker-end="url(#m-sync)" />
+
+  <!-- LAYER 1: Client & Nginx -->
+  <g>
+    <rect x="98" y="66" width="250" height="54" rx="8" class="card" stroke-width="1.4" />
+    <text x="223" y="88" text-anchor="middle" font-size="13.5" font-weight="600" class="text-main">Vue / H5 客户端 &amp; JMeter</text>
+    <text x="223" y="108" text-anchor="middle" font-size="12" class="text-sub">校园生活点评前端 · 高并发抢券请求</text>
+  </g>
+
+  <g>
+    <rect x="382" y="66" width="578" height="54" rx="8" class="card" stroke-width="1.4" />
+    <text x="671" y="88" text-anchor="middle" font-size="13.5" font-weight="600" class="text-main">Nginx 反向代理网关</text>
+    <text x="671" y="108" text-anchor="middle" font-size="12" class="text-sub">前端静态资源托管 · 反向代理 :8081 · 覆盖可信 X-Forwarded-For 客户端 IP</text>
+  </g>
+
+  <!-- LAYER 2: Auth & Rate Limiter -->
+  <g>
+    <rect x="98" y="136" width="412" height="56" rx="8" class="card-auth" stroke-width="1.5" />
+    <text x="304" y="159" text-anchor="middle" font-size="13.5" font-weight="600" class="text-main">双拦截器鉴权链 (MvcConfig)</text>
+    <text x="304" y="179" text-anchor="middle" font-size="12" class="text-sub">RefreshToken 全路径续期会话 → LoginInterceptor 登录校验</text>
+  </g>
+
+  <g>
+    <rect x="542" y="136" width="418" height="56" rx="8" class="card-limit" stroke-width="1.6" />
+    <text x="751" y="159" text-anchor="middle" font-size="13.5" font-weight="600" class="text-main">AOP 多维滑动窗口限流 (RateLimiterAspect)</text>
+    <text x="751" y="179" text-anchor="middle" font-size="12" class="text-sub">METHOD / USER / IP + limiter.lua · 超限 429 / 故障降级 503</text>
+  </g>
+
+  <!-- LAYER 3: Core Services -->
+  <g>
+    <rect x="98" y="216" width="164" height="128" rx="8" class="card" stroke-width="1.4" />
+    <text x="180" y="241" text-anchor="middle" font-size="13.5" font-weight="600" class="text-main">用户与签到服务</text>
+    <text x="180" y="267" text-anchor="middle" font-size="12" class="text-sub">短信验证码登录</text>
+    <text x="180" y="291" text-anchor="middle" font-size="12" class="text-sub">Hash Token 会话管理</text>
+    <text x="180" y="315" text-anchor="middle" font-size="12" class="text-sub">BitMap 月度连续签到</text>
+  </g>
+
+  <g>
+    <rect x="274" y="216" width="174" height="128" rx="8" class="card" stroke-width="1.4" />
+    <text x="361" y="241" text-anchor="middle" font-size="13.5" font-weight="600" class="text-main">商铺缓存与 GEO</text>
+    <text x="361" y="267" text-anchor="middle" font-size="12" class="text-sub">空值防穿透 / 锁防击穿</text>
+    <text x="361" y="291" text-anchor="middle" font-size="12" class="text-sub">先更 DB 再删缓存策略</text>
+    <text x="361" y="315" text-anchor="middle" font-size="12" class="text-sub">GEOSEARCH 附近商铺</text>
+  </g>
+
+  <g>
+    <rect x="460" y="216" width="174" height="128" rx="8" class="card" stroke-width="1.4" />
+    <text x="547" y="241" text-anchor="middle" font-size="13.5" font-weight="600" class="text-main">探店笔记与社交</text>
+    <text x="547" y="267" text-anchor="middle" font-size="12" class="text-sub">ZSet 点赞与 Top5 排行</text>
+    <text x="547" y="291" text-anchor="middle" font-size="12" class="text-sub">Set 共同关注求交集</text>
+    <text x="547" y="315" text-anchor="middle" font-size="12" class="text-sub">推模式粉丝收件箱 Feed</text>
+  </g>
+
+  <!-- Seckill Async 2x2 Nodes -->
+  <g>
+    <rect x="654" y="228" width="142" height="50" rx="7" class="card-seckill" stroke-width="1.5" />
+    <text x="725" y="249" text-anchor="middle" font-size="12.5" font-weight="600" class="text-main">1. 秒杀受理 (Lua)</text>
+    <text x="725" y="268" text-anchor="middle" font-size="11.5" class="text-sub">预扣库存 · 写 Outbox</text>
+  </g>
+
+  <g>
+    <rect x="810" y="228" width="142" height="50" rx="7" class="card-seckill" stroke-width="1.5" />
+    <text x="881" y="249" text-anchor="middle" font-size="12.5" font-weight="600" class="text-main">2. Outbox 发布器</text>
+    <text x="881" y="268" text-anchor="middle" font-size="11.5" class="text-sub">250ms 轮询 · 确认移除</text>
+  </g>
+
+  <g>
+    <rect x="810" y="293" width="142" height="49" rx="7" class="card-seckill" stroke-width="1.5" />
+    <text x="881" y="313" text-anchor="middle" font-size="12.5" font-weight="600" class="text-main">3. Kafka (3 分区)</text>
+    <text x="881" y="331" text-anchor="middle" font-size="11.5" class="text-sub">acks=all · 按券+用户路由</text>
+  </g>
+
+  <g>
+    <rect x="654" y="293" width="142" height="49" rx="7" class="card-seckill" stroke-width="1.5" />
+    <text x="725" y="313" text-anchor="middle" font-size="12.5" font-weight="600" class="text-main">4. 事务消费者</text>
+    <text x="725" y="331" text-anchor="middle" font-size="11.5" class="text-sub">幂等查重 · 乐观锁落单</text>
+  </g>
+
+  <!-- LAYER 4: Data & Storage -->
+  <g>
+    <rect x="98" y="368" width="486" height="74" rx="8" class="card-redis" stroke-width="1.6" />
+    <text x="341" y="391" text-anchor="middle" font-size="13.5" font-weight="700" class="text-main">Redis 6 (String · Hash · Set · ZSet · GEO · BitMap + Lua / Redisson)</text>
+    <text x="341" y="411" text-anchor="middle" font-size="11.5" class="text-mono">login:token:* · cache:shop:* · shop:geo:* · blog:liked:* · feed:* · sign:*</text>
+    <text x="341" y="429" text-anchor="middle" font-size="11.5" class="text-sub">Lua 原子脚本 (limiter / seckill / unlock) · 待发送队列 seckill:kafka:outbox</text>
+  </g>
+
+  <g>
+    <rect x="598" y="368" width="242" height="74" rx="8" class="card-mysql" stroke-width="1.6" />
+    <text x="719" y="391" text-anchor="middle" font-size="13.5" font-weight="700" class="text-main">MySQL (hmdp · MyBatis-Plus)</text>
+    <text x="719" y="411" text-anchor="middle" font-size="11.5" class="text-sub">用户 / 商铺 / 笔记 / 关注 / 优惠券 / 订单</text>
+    <text x="719" y="429" text-anchor="middle" font-size="11.5" class="text-mono">stock &gt; 0 乐观锁 · uk(user,voucher)</text>
+  </g>
+
+  <g>
+    <rect x="852" y="368" width="108" height="74" rx="8" class="card" stroke-width="1.4" />
+    <text x="906" y="394" text-anchor="middle" font-size="13" font-weight="600" class="text-main">本地存储</text>
+    <text x="906" y="416" text-anchor="middle" font-size="11.5" class="text-mono">./imgs</text>
+    <text x="906" y="432" text-anchor="middle" font-size="11.5" class="text-sub">探店配图</text>
+  </g>
+</svg>
