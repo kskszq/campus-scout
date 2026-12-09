@@ -11,36 +11,73 @@
 <body>
 <div id="app">
   <div class="search-bar">
-    <div class="city-btn">杭州 <i class="el-icon-arrow-down"></i></div>
-    <div class="search-input">
-      <el-input
-        v-model="keyword"
-        size="small"
-        placeholder="搜校园好店、美食、优惠券..."
-        clearable
-        @keyup.enter.native="onSearch">
-        <i slot="prefix" class="el-input__icon el-icon-search" @click="onSearch" style="cursor:pointer;"></i>
-      </el-input>
+    <div class="search-top-row">
+      <div class="city-btn">杭州 <i class="el-icon-arrow-down"></i></div>
+      <div class="search-input">
+        <el-input
+          v-model="keyword"
+          size="small"
+          placeholder="搜校园好店、烤肉、咖啡、优惠券..."
+          clearable
+          @keyup.enter.native="onSearch">
+          <i slot="prefix" class="el-input__icon el-icon-search" @click="onSearch" style="cursor:pointer;"></i>
+        </el-input>
+      </div>
+      <a class="assistant-entry" href="./assistant.html"><i class="el-icon-service"></i>客服</a>
+      <div class="header-icon" @click="toPage(4)" title="个人中心"><i class="el-icon-user"></i></div>
     </div>
-    <a class="assistant-entry" href="./assistant.html"><i class="el-icon-service"></i>客服</a>
-    <div class="header-icon" @click="toPage(4)" title="个人中心"><i class="el-icon-user"></i></div>
+    <div class="hot-tags-row">
+      <span class="hot-tag-label">热搜：</span>
+      <span class="hot-tag-chip" v-for="tag in hotTags" :key="tag" @click="quickSearch(tag)">{{tag}}</span>
+    </div>
   </div>
 
+  <!-- 10 大现代矢量渐变分类图标 -->
   <div class="type-list">
     <div class="type-box" v-for="t in types" :key="t.id" @click="toShopList(t.id, t.name)">
-      <div class="type-view"><img :src="'/imgs/' + t.icon" :alt="t.name"></div>
+      <div class="type-view" :style="getTypeStyle(t.name)" v-html="getTypeSvg(t.name, t.icon)"></div>
       <div class="type-text">{{t.name}}</div>
     </div>
   </div>
 
+  <!-- 校园专属频道双卡 -->
+  <div class="promo-grid">
+    <a class="promo-card promo-seckill" href="./shop-detail.html?id=1">
+      <div class="promo-top">
+        <span class="promo-title">限时秒杀好券</span>
+        <span class="promo-pill">8折抢</span>
+      </div>
+      <div class="promo-desc">100元代金券80元限量抢 · Kafka 异步落单</div>
+      <div class="promo-cta">立即去抢购 <i class="el-icon-arrow-right"></i></div>
+    </a>
+    <a class="promo-card promo-ai" href="./assistant.html">
+      <div class="promo-top">
+        <span class="promo-title">AI 选店与预约</span>
+        <span class="promo-pill">在线</span>
+      </div>
+      <div class="promo-desc">LangGraph 智能助手 · 查店查券一键预约</div>
+      <div class="promo-cta">去问智能客服 <i class="el-icon-arrow-right"></i></div>
+    </a>
+  </div>
+
   <div class="section-header">
     <div class="section-title">达人探店精选</div>
-    <span class="section-badge">校园热榜</span>
+    <div class="filter-pills">
+      <span
+        class="filter-pill"
+        :class="{'active-pill': activeCategory === cat}"
+        v-for="cat in categories"
+        :key="cat"
+        @click="activeCategory = cat">{{cat}}</span>
+    </div>
   </div>
 
   <div class="blog-list" @scroll="onScroll">
-    <div class="blog-box" v-for="b in blogs" :key="b.id">
-      <div class="blog-img" @click="toBlogDetail(b)"><img :src="b.img" :alt="b.title"></div>
+    <div class="blog-box" v-for="(b, idx) in filteredBlogs" :key="b.id">
+      <div class="blog-img" @click="toBlogDetail(b)">
+        <img :src="b.img" :alt="b.title">
+        <span class="blog-tag">{{b.tag || defaultTags[idx % defaultTags.length]}}</span>
+      </div>
       <div class="blog-title" @click="toBlogDetail(b)">{{b.title}}</div>
       <div class="blog-foot">
         <div class="blog-user-wrap">
@@ -64,20 +101,93 @@
 <script src="./js/common.js"></script>
 <script src="./js/footer.js"></script>
 <script>
+  const TYPE_ICON_MAP = {
+    "美食": {
+      bg: "linear-gradient(135deg, #ff5e3a 0%, #ff934f 100%)",
+      svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>'
+    },
+    "KTV": {
+      bg: "linear-gradient(135deg, #8b5cf6 0%, #c084fc 100%)",
+      svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>'
+    },
+    "丽人·美发": {
+      bg: "linear-gradient(135deg, #ec4899 0%, #f472b6 100%)",
+      svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>'
+    },
+    "健身运动": {
+      bg: "linear-gradient(135deg, #2563eb 0%, #38bdf8 100%)",
+      svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6.5 6.5 11 11"/><path d="m21 21-1-1"/><path d="m3 3 1 1"/><path d="m18 22 4-4"/><path d="m2 6 4-4"/><path d="m3 10 7-7"/><path d="m14 21 7-7"/></svg>'
+    },
+    "按摩·足疗": {
+      bg: "linear-gradient(135deg, #059669 0%, #34d399 100%)",
+      svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>'
+    },
+    "美容SPA": {
+      bg: "linear-gradient(135deg, #f43f5e 0%, #fb7185 100%)",
+      svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>'
+    },
+    "亲子游乐": {
+      bg: "linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%)",
+      svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>'
+    },
+    "酒吧": {
+      bg: "linear-gradient(135deg, #4f46e5 0%, #818cf8 100%)",
+      svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 22h8"/><path d="M12 11v11"/><path d="m19 3-7 8-7-8Z"/></svg>'
+    },
+    "轰趴馆": {
+      bg: "linear-gradient(135deg, #a855f7 0%, #ec4899 100%)",
+      svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5.8 11.3 2 22l10.7-3.79"/><path d="M4 3h.01"/><path d="M22 8h.01"/><path d="M15 2h.01"/><path d="M22 20h.01"/><path d="m22 2-2.24.75a2.9 2.9 0 0 0-1.96 3.12c.1.86-.57 1.63-1.45 1.63h-.38c-.86 0-1.6.6-1.76 1.44L14 10"/><path d="m11 13c1.93 1.93 2.83 4.17 2 5-.83.83-3.07-.07-5-2-1.93-1.93-2.83-4.17-2-5 .83-.83 3.07.07 5 2Z"/></svg>'
+    },
+    "美睫·美甲": {
+      bg: "linear-gradient(135deg, #e11d48 0%, #fb7185 100%)",
+      svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>'
+    }
+  };
+
   const app = new Vue({
     el: "#app",
     data: {
       keyword: "",
+      hotTags: ["炭火烤肉", "桂花拿铁", "重庆火锅", "舒芙蕾", "深夜拉面"],
+      categories: ["全部", "美食", "咖啡甜品", "夜宵"],
+      activeCategory: "全部",
+      defaultTags: ["校园热榜", "高分探店", "学生优惠", "下午茶", "夜宵必吃", "好评如潮"],
       isReachBottom: false,
       types: [],
       blogs: [],
       current: 1,
+    },
+    computed: {
+      filteredBlogs() {
+        if (this.activeCategory === "全部") return this.blogs;
+        const kwMap = {
+          "美食": ["烤肉", "火锅", "拉面", "餐", "肉"],
+          "咖啡甜品": ["咖啡", "拿铁", "舒芙蕾", "甜品", "茶"],
+          "夜宵": ["夜宵", "烤串", "火锅", "精酿", "酒", "拉面"]
+        };
+        const keys = kwMap[this.activeCategory] || [];
+        const list = this.blogs.filter(b => keys.some(k => (b.title || "").includes(k)));
+        return list.length ? list : this.blogs;
+      }
     },
     created() {
       this.queryTypes();
       this.queryHotBlogsScroll();
     },
     methods: {
+      getTypeStyle(name) {
+        const cfg = TYPE_ICON_MAP[name];
+        return cfg ? { background: cfg.bg } : { background: "linear-gradient(135deg, #ff5e3a 0%, #ff8243 100%)" };
+      },
+      getTypeSvg(name, icon) {
+        const cfg = TYPE_ICON_MAP[name];
+        if (cfg) return cfg.svg;
+        return '<img src="/imgs/' + icon + '" alt="' + name + '">';
+      },
+      quickSearch(tag) {
+        this.keyword = tag;
+        this.onSearch();
+      },
       onSearch() {
         const kw = (this.keyword || "").trim();
         location.href = "/shop-list.html?type=1&name=" + encodeURIComponent(kw || "美食");
