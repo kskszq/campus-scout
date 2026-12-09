@@ -13,6 +13,8 @@
   <img src="docs/home-preview.png" alt="校园优选主页预览" width="380" />
 </p>
 
+> 更多核心功能实际运行效果（商铺列表与 GEO、限时秒杀代金券、探店详情与点赞墙、LangGraph 智能客服与到店预约、验证码登录页），请查看完整图文说明：**[功能效果与界面展示（docs/showcase.md）](docs/showcase.md)**。
+
 ## 功能一览
 
 | 模块 | 功能 |
