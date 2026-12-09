@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 420" width="980" height="420" role="img" aria-label="秒杀下单 Redis、Kafka 与 MySQL 数据变化全链路">
+  <style>
+    .bg { fill: #f8fafc; stroke: #e2e8f0; }
+    .panel { fill: #ffffff; stroke: #cbd5e1; }
+    .panel-redis { fill: #fff5f5; stroke: #dc2626; }
+    .panel-kafka { fill: #fffaf5; stroke: #ea580c; }
+    .panel-mysql { fill: #f0f9ff; stroke: #0284c7; }
+    .code-box { fill: #f1f5f9; stroke: #e2e8f0; }
+    .badge-ok { fill: #dcfce7; stroke: #86efac; }
+    .badge-del { fill: #fee2e2; stroke: #fca5a5; }
+    .badge-add { fill: #dbeafe; stroke: #93c5fd; }
+
+    .t-main { fill: #0f172a; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+    .t-sub { fill: #475569; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+    .t-mono { fill: #1e293b; font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace; }
+    .t-ok { fill: #15803d; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+    .t-del { fill: #b91c1c; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+    .t-add { fill: #1d4ed8; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+    .t-orange { fill: #c2410c; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+
+    .flow { stroke: #ea580c; stroke-width: 2; fill: none; stroke-dasharray: 6 4; animation: dash 1s linear infinite; }
+    .arrow { fill: #ea580c; }
+    @keyframes dash { to { stroke-dashoffset: -20; } }
+
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #0d1117; stroke: #30363d; }
+      .panel { fill: #161b22; stroke: #30363d; }
+      .panel-redis { fill: #1d1416; stroke: #ff7b72; }
+      .panel-kafka { fill: #1c1613; stroke: #f0883e; }
+      .panel-mysql { fill: #121d24; stroke: #39c5cf; }
+      .code-box { fill: #0d1117; stroke: #30363d; }
+      .badge-ok { fill: rgba(34, 197, 94, 0.16); stroke: #22c55e; }
+      .badge-del { fill: rgba(239, 68, 68, 0.16); stroke: #f87171; }
+      .badge-add { fill: rgba(59, 130, 246, 0.16); stroke: #60a5fa; }
+
+      .t-main { fill: #e6edf3; }
+      .t-sub { fill: #8b949e; }
+      .t-mono { fill: #a5d6ff; }
+      .t-ok { fill: #4ade80; }
+      .t-del { fill: #fca5a5; }
+      .t-add { fill: #93c5fd; }
+      .t-orange { fill: #ffa657; }
+      .flow { stroke: #f0883e; }
+      .arrow { fill: #f0883e; }
+    }
+  </style>
+
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="arrow" />
+    </marker>
+  </defs>
+
+  <rect x="4" y="4" width="972" height="412" rx="12" class="bg" stroke-width="1.5" />
+
+  <!-- Header -->
+  <text x="24" y="32" font-size="16.5" font-weight="700" class="t-main">秒杀抢购后：Redis · Kafka · MySQL 数据状态变化全链路</text>
+  <text x="24" y="51" font-size="12" class="t-sub">场景：用户 userId=99 点击抢购 voucherId=2（100元校园秒杀券，初始库存 58）→ 生成订单 id=482910562184937473</text>
+
+  <!-- Step 1: Redis -->
+  <rect x="20" y="68" width="300" height="330" rx="10" class="panel-redis" stroke-width="1.6" />
+  <text x="36" y="92" font-size="14" font-weight="700" class="t-main">① Redis 原子预扣 (seckill.lua)</text>
+  <text x="36" y="110" font-size="11.5" class="t-sub">单次 Lua 脚本执行，毫秒级返回订单 ID</text>
+
+  <rect x="34" y="124" width="272" height="72" rx="7" class="code-box" stroke-width="1" />
+  <text x="44" y="143" font-size="11.5" font-weight="600" class="t-mono">STRING  seckill:stock:2</text>
+  <rect x="44" y="152" width="54" height="20" rx="4" class="badge-del" />
+  <text x="71" y="166" text-anchor="middle" font-size="11" font-weight="600" class="t-del">前: 58</text>
+  <text x="112" y="166" font-size="12" font-weight="700" class="t-orange">DECR →</text>
+  <rect x="166" y="152" width="56" height="20" rx="4" class="badge-ok" />
+  <text x="194" y="166" text-anchor="middle" font-size="11" font-weight="600" class="t-ok">后: 57</text>
+  <text x="44" y="188" font-size="11" class="t-sub">库存不足 (≤0) 直接返回 1 拦截超卖</text>
+
+  <rect x="34" y="208" width="272" height="74" rx="7" class="code-box" stroke-width="1" />
+  <text x="44" y="227" font-size="11.5" font-weight="600" class="t-mono">SET  seckill:order:2</text>
+  <rect x="44" y="236" width="128" height="20" rx="4" class="badge-add" />
+  <text x="108" y="250" text-anchor="middle" font-size="11" font-weight="600" class="t-add">SADD 写入 "99"</text>
+  <text x="44" y="273" font-size="11" class="t-sub">再次抢购命中 SISMEMBER 返回 2（不能重复下单）</text>
+
+  <rect x="34" y="294" width="272" height="90" rx="7" class="code-box" stroke-width="1" />
+  <text x="44" y="313" font-size="11.5" font-weight="600" class="t-mono">ZSET  seckill:kafka:outbox</text>
+  <text x="44" y="332" font-size="11" class="t-add">1) ZADD 写入待发送订单 JSON</text>
+  <text x="44" y="350" font-size="11" class="t-mono">{"id":482910562184937473,</text>
+  <text x="44" y="365" font-size="11" class="t-mono"> "userId":99,"voucherId":2}</text>
+  <text x="44" y="379" font-size="11" class="t-ok">2) Kafka acks=all 确认后 ZREM 移除</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <path d="M 320 233 L 346 233" class="flow" marker-end="url(#arr)" />
+
+  <!-- Step 2: Kafka -->
+  <rect x="350" y="68" width="272" height="330" rx="10" class="panel-kafka" stroke-width="1.6" />
+  <text x="366" y="92" font-size="14" font-weight="700" class="t-main">② Outbox → Kafka 削峰</text>
+  <text x="366" y="110" font-size="11.5" class="t-sub">VoucherOrderOutboxPublisher (250ms)</text>
+
+  <rect x="364" y="124" width="244" height="106" rx="7" class="code-box" stroke-width="1" />
+  <text x="374" y="143" font-size="11.5" font-weight="600" class="t-orange">Topic: campus.seckill.orders</text>
+  <text x="374" y="162" font-size="11" class="t-mono">Partitions: 3</text>
+  <text x="374" y="179" font-size="11" class="t-mono">Key: "2:99" (voucherId:userId)</text>
+  <text x="374" y="196" font-size="11" class="t-mono">acks=all · idempotence=true</text>
+  <text x="374" y="216" font-size="11" class="t-sub">同用户同券固定路由至同一分区</text>
+
+  <rect x="364" y="244" width="244" height="140" rx="7" class="code-box" stroke-width="1" />
+  <text x="374" y="264" font-size="11.5" font-weight="600" class="t-main">可靠性与异常边界保障</text>
+  <text x="374" y="285" font-size="11" class="t-sub">• 发送失败：保留 Outbox 下轮重试</text>
+  <text x="374" y="305" font-size="11" class="t-sub">• 消费位点：关闭自动提交，事务</text>
+  <text x="374" y="322" font-size="11" class="t-sub">  成功后按 RECORD 手动提交</text>
+  <text x="374" y="342" font-size="11" class="t-sub">• 消费异常：SeekToCurrentError</text>
+  <text x="374" y="359" font-size="11" class="t-sub">  Handler 间隔 1s 持续重试不丢单</text>
+
+  <!-- Arrow 2 -> 3 -->
+  <path d="M 622 233 L 648 233" class="flow" marker-end="url(#arr)" />
+
+  <!-- Step 3: MySQL -->
+  <rect x="652" y="68" width="308" height="330" rx="10" class="panel-mysql" stroke-width="1.6" />
+  <text x="668" y="92" font-size="14" font-weight="700" class="t-main">③ MySQL 单事务幂等落库</text>
+  <text x="668" y="110" font-size="11.5" class="t-sub">VoucherOrderConsumer (@Transactional)</text>
+
+  <rect x="666" y="124" width="280" height="112" rx="7" class="code-box" stroke-width="1" />
+  <text x="676" y="143" font-size="11.5" font-weight="600" class="t-mono">表 1: tb_seckill_voucher</text>
+  <text x="676" y="162" font-size="10.8" class="t-mono">UPDATE tb_seckill_voucher</text>
+  <text x="676" y="177" font-size="10.8" class="t-mono">SET stock = stock - 1</text>
+  <text x="676" y="192" font-size="10.8" class="t-mono">WHERE voucher_id=2 AND stock &gt; 0</text>
+  <rect x="676" y="204" width="166" height="22" rx="4" class="badge-ok" />
+  <text x="759" y="219" text-anchor="middle" font-size="11" font-weight="600" class="t-ok">stock: 58 → 57 (乐观锁)</text>
+
+  <rect x="666" y="250" width="280" height="134" rx="7" class="code-box" stroke-width="1" />
+  <text x="676" y="269" font-size="11.5" font-weight="600" class="t-mono">表 2: tb_voucher_order</text>
+  <rect x="676" y="279" width="260" height="22" rx="4" class="badge-add" />
+  <text x="806" y="294" text-anchor="middle" font-size="10.8" font-weight="600" class="t-add">+ INSERT (id=482910..., uid=99, vid=2)</text>
+  <text x="676" y="319" font-size="11" class="t-sub">• 先查 count(user_id, voucher_id) 防重</text>
+  <text x="676" y="338" font-size="11" class="t-sub">• 联合唯一索引最终兜底幂等：</text>
+  <text x="676" y="357" font-size="10.8" font-weight="600" class="t-mono">uk_voucher_order_user_voucher</text>
+  <text x="676" y="374" font-size="10.8" class="t-mono">(user_id, voucher_id)</text>
+</svg>

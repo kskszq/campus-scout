@@ -1,6 +1,6 @@
 # 校园优选 · 功能效果与界面展示
 
-本文档整理了 **校园优选（Campus Scout）** 核心业务页面的实际运行界面截图与对应的后端工程实现，方便在不搭建本地环境（MySQL / Redis / Kafka / Nginx / Python）的情况下快速了解项目全貌。
+本文档整理了 **校园优选（Campus Scout）** 核心业务页面的实际运行界面、按钮交互反馈、中间件与数据库变化以及压测验证方式，方便在不搭建本地环境（MySQL / Redis / Kafka / Nginx / Python）的情况下快速了解项目全貌。
 
 > [← 返回项目首页 README](../README.md) · [查看系统架构图](architecture.svg)
 
@@ -8,9 +8,9 @@
 
 1. [首页总览与校园热榜](#1-首页总览与校园热榜)
 2. [商铺列表与 GEO 附近好店](#2-商铺列表与-geo-附近好店)
-3. [商铺详情与限时秒杀代金券](#3-商铺详情与限时秒杀代金券)
+3. [商铺详情与限时秒杀代金券（交互 · 数据变化 · 压测）](#3-商铺详情与限时秒杀代金券交互--数据变化--压测)
 4. [探店笔记详情与点赞社交](#4-探店笔记详情与点赞社交)
-5. [LangGraph 智能客服与到店预约](#5-langgraph-智能客服与到店预约)
+5. [LangGraph 智能客服与到店预约（多轮对话完整闭环）](#5-langgraph-智能客服与到店预约多轮对话完整闭环)
 6. [手机号验证码登录与无状态鉴权](#6-手机号验证码登录与无状态鉴权)
 
 ---
@@ -23,8 +23,7 @@
 - 下方为双列瀑布流「达人探店精选」，支持按 `全部 / 美食 / 咖啡甜品 / 夜宵` 筛选、点赞互动与滚动加载。
 
 **核心技术实现**
-- 商铺分类接口 `GET /api/shop-type/list` 与热门探店流 `GET /api/blog/hot` 由 Spring Boot 提供，配合 Redis 缓存与分页查询。
-- 探店卡片上的点赞状态实时查询 Redis `ZSet`（`blog:liked:{blogId}`）。
+- 商铺分类接口 `GET /api/shop-type/list` 与热门探店流 `GET /api/blog/hot` 由 Spring Boot 提供，探店卡片上的点赞状态实时查询 Redis `ZSet`（`blog:liked:{blogId}`）。
 
 <p align="center">
   <img src="home-preview.png" alt="校园优选首页总览" width="340" />
@@ -40,7 +39,7 @@
 
 **核心技术实现**
 - **附近商铺距离排序**：传入经纬度时，优先使用 Redis **GEO**（`GEOSEARCH shop:geo:{typeId}`）按距离计算并分页获取商铺 ID 与距离，再按 `ORDER BY FIELD` 回表 MySQL 补齐商铺详情。
-- **IP 维度滑动窗口限流**：商铺查询接口（`/shop/{id}`、`/shop/of/type`、`/shop/of/name`）挂载 `@RateLimiter(type = IP, window = 10, limit = 30)`，经由 Nginx 注入可信 `X-Forwarded-For` + `limiter.lua` 原子防刷。
+- **IP 维度滑动窗口限流**：商铺查询接口挂载 `@RateLimiter(type = IP, window = 10, limit = 30)`，经由 Nginx 注入可信 `X-Forwarded-For` + `limiter.lua` 原子防刷。
 
 <p align="center">
   <img src="screenshots/shop-list.png" alt="商铺列表与附近好店" width="340" />
@@ -48,23 +47,63 @@
 
 ---
 
-## 3. 商铺详情与限时秒杀代金券
+## 3. 商铺详情与限时秒杀代金券（交互 · 数据变化 · 压测）
 
-**功能说明**
-- 顶部展示店铺评分、口味/环境/服务细分指标、区域好评榜徽章、多图画廊、营业时间与门店地址。
-- 中部为优惠券与限时秒杀专区，同时支持普通代金券与 **限时限量秒杀券**（展示折扣、剩余库存、开抢时间段及一键「限时抢购」按钮）。
-- 下方为网友评价标签与图文评论列表。
+### 3.1 页面展示与点击「限时抢购」实时反馈
 
-**核心技术实现**
-- **商铺缓存治理**：通过 `CacheClient` 统一封装缓存空值防穿透、互斥锁与逻辑过期防击穿，更新商铺时采用「先更 DB、再删缓存」策略。
-- **高并发秒杀全链路（Redis Outbox + Kafka）**：
-  1. 入口叠加全局（`100次/1s`）与用户（`5次/10s`）双维度滑动窗口限流。
-  2. `seckill.lua` 在 Redis 内原子完成库存预扣（`seckill:stock:*`）、一人一单校验（`seckill:order:*`）与待发送事件登记（`seckill:kafka:outbox`）。
-  3. 后台 `VoucherOrderOutboxPublisher` 定时同步投递至 3 分区 Kafka 主题（`acks=all` + 幂等生产者），消费者在单 MySQL 事务内查重、乐观锁扣减库存（`stock > 0`）并配合联合唯一索引 `uk(user_id, voucher_id)` 幂等落库。
+在商铺详情页中，系统同时展示普通代金券与 **限时限量秒杀券**。前端点击「限时抢购」后调用 `POST /api/voucher-order/seckill/{voucherId}`：
+- **首次点击（左 → 中）**：通过全局与用户双维限流、`seckill.lua` 预扣库存并登记 Outbox 后，接口毫秒级返回全局唯一订单 ID，页面顶部弹出绿色提示 `抢购成功，订单id：482910562184937473`。
+- **再次点击同一张券（右）**：`seckill.lua` 命中 `SISMEMBER seckill:order:{voucherId} {userId}`，直接拦截并返回 `不能重复下单` 红色警告，防止刷单与重复购买；若 10 秒内连续请求超过 5 次，则在进入业务前由 AOP 滑窗限流拦截返回 `HTTP 429`。
 
-<p align="center">
-  <img src="screenshots/shop-detail-seckill.png" alt="商铺详情与限时秒杀代金券" width="340" />
-</p>
+| 初始商铺详情与秒杀券 | ① 点击「限时抢购」成功反馈 | ② 再次点击触发「一人一单」拦截 |
+| :---: | :---: | :---: |
+| <img src="screenshots/shop-detail-seckill.png" alt="商铺详情与秒杀券" width="260" /> | <img src="screenshots/seckill-success.png" alt="秒杀抢购成功提示" width="260" /> | <img src="screenshots/seckill-duplicate.png" alt="一人一单防重提示" width="260" /> |
+
+### 3.2 点击抢购后：Redis · Kafka · MySQL 数据状态变化
+
+下图展示了用户点击「限时抢购」后，从 **Redis 原子预扣与 Outbox 登记** → **Kafka 三分区异步削峰** → **MySQL 单事务乐观锁扣减与唯一索引落库** 的完整数据变更过程：
+
+![秒杀下单 Redis、Kafka 与 MySQL 数据状态变化](screenshots/seckill-data-change.svg)
+
+实际联调时，可以通过以下命令直接观测各层数据的实时变化：
+
+```bash
+# 1. 查看 Redis 库存、已购用户集合与待发送 Outbox（发送确认后 Outbox 会被自动清空）
+redis-cli GET seckill:stock:2
+redis-cli SMEMBERS seckill:order:2
+redis-cli ZRANGE seckill:kafka:outbox 0 -1 WITHSCORES
+
+# 2. 查看 MySQL 秒杀券库存扣减与订单落库结果
+mysql -u root -p -D campus_scout -e "
+  SELECT voucher_id, stock FROM tb_seckill_voucher WHERE voucher_id = 2;
+  SELECT id, user_id, voucher_id, status, create_time FROM tb_voucher_order WHERE voucher_id = 2 ORDER BY create_time DESC LIMIT 5;
+"
+```
+
+### 3.3 工具测试与并发压测方式
+
+1. **自动化单元测试（无需外部环境即可验证 Outbox 与限流切面）**：
+   ```powershell
+   mvn -Dtest=VoucherOrderOutboxPublisherTest,RateLimiterAspectTest test
+   ```
+2. **JMeter 高并发秒杀压测**：
+   - 准备多用户登录 Token（CSV 数据文件）配置在 HTTP Header Manager 的 `authorization` 字段。
+   - 线程组设置为 `200 并发线程 / Ramp-Up 1s`，请求 `POST http://127.0.0.1:8080/api/voucher-order/seckill/{voucherId}`。
+   - 预期验证结果：
+     - 同一用户并发抢购仅成功 **1 次**，其余返回 `不能重复下单` 或触发用户级 `HTTP 429`（`5次/10s`）。
+     - 100 张库存的秒杀券在 200 并发下最终 `tb_seckill_voucher.stock = 0`、`tb_voucher_order` 恰好新增 **100 条**订单，无超卖、无重复订单。
+3. **接口与滑动窗口限流快速实测（PowerShell）**：
+   ```powershell
+   # 连续请求商铺详情接口 32 次，第 31 次起应返回 HTTP 429（IP 维度 30次/10s）
+   1..32 | ForEach-Object {
+     try {
+       $r = Invoke-WebRequest "http://127.0.0.1:8080/api/shop/1" -UseBasicParsing
+       "第 $_ 次: $($r.StatusCode)"
+     } catch {
+       "第 $_ 次: $($_.Exception.Response.StatusCode.value__)"
+     }
+   }
+   ```
 
 ---
 
@@ -84,20 +123,22 @@
 
 ---
 
-## 5. LangGraph 智能客服与到店预约
+## 5. LangGraph 智能客服与到店预约（多轮对话完整闭环）
 
-**功能说明**
-- 用户可通过自然语言询问平台规则、周边商家、在售优惠券、个人已购券单，或直接发起到店预约。
-- 涉及写入数据库的到店预约操作采用 **Human-in-the-loop 二次确认机制**：AI 助手先校验时间与商铺信息并生成底部「请核对到店预约信息」确认卡，用户核对无误点击 **「确认提交预约」** 后才正式入库。
+**功能说明与完整交互流程**
+以下两张连贯截图展示了一次完整的 **4 轮多工具协同对话 + Human-in-the-loop 到店预约落库闭环**：
+1. **第 1 轮（RAG 平台规则问答）**：用户询问「秒杀券怎么用？有限购规则吗？」→ 智能体调用 `lookup_platform_help` 从内存向量库检索 `platform_faq.md` 并精准作答。
+2. **第 2 轮（跨服务业务查询）**：用户询问「帮我查一下炭火牧场烤肉的营业时间和优惠券」→ 智能体调用 `search_shops` 与 `get_shop_vouchers`，通过 `httpx` 请求 Spring Boot 实时返回门店营业时间与在售优惠券库存。
+3. **第 3 轮（预约起草与人工确认卡，左图）**：用户发起「帮我预约明晚7点去这家店」→ 智能体调用 `prepare_appointment` 核验时间与商铺后，在 Redis 写入有效期 15 分钟的预约草稿，前端底部弹出暖色 **「请核对到店预约信息」确认卡**。
+4. **第 4 轮（确认提交落库 + 回查验证，右图）**：用户点击 **「确认提交预约」** 按钮 → 请求 `POST /api/assistant/appointments/confirm` 校验草稿并调用 Spring Boot 幂等写入 MySQL `tb_visit_appointment`（唯一键 `(user_id, request_id)`），确认卡收起并提示 `预约已登记，等待处理。预约编号 1024。`；随后追问「帮我查一下我的预约记录」，智能体调用 `get_my_appointments` 立即回查出刚刚落库的 `#1024` 预约记录。
+
+| ① 多轮问答（RAG + 查店查券）与弹出预约确认卡 | ② 点击确认提交预约 + 回查 MySQL 预约记录 |
+| :---: | :---: |
+| <img src="screenshots/assistant-multiturn-draft.png" alt="智能客服多轮对话与预约确认卡" width="310" /> | <img src="screenshots/assistant-confirmed.png" alt="确认提交预约并回查预约记录" width="310" /> |
 
 **核心技术实现**
-- **独立 Python FastAPI + LangGraph 服务（`:8091`）**：由 Nginx `/api/assistant/*` 路由转发，启动 `StateGraph` ReAct 工具调用循环（`START → model ⇄ tools`）。
-- **RAG 与跨服务工具调用**：使用进程内 `InMemoryVectorStore` 检索平台 FAQ；商家/优惠券/预约数据全部通过 `httpx` 携带用户登录 Token 回调 Spring Boot HTTP 接口，Python 服务不直连 MySQL。
-- **Redis 会话治理**：持久化最近 8 轮对话历史（24h TTL）、预约草稿（15m TTL）、会话级分布式锁（防并发 `409`）及用户提问限流（`12次/60s` → `429`）；预约表 `tb_visit_appointment` 通过 `(user_id, request_id)` 唯一键实现幂等防重。
-
-<p align="center">
-  <img src="screenshots/assistant-chat.png" alt="LangGraph 智能客服与到店预约确认卡" width="340" />
-</p>
+- **独立 Python FastAPI + LangGraph 服务（`:8091`）**：由 Nginx `/api/assistant/*` 路由转发，构建 `StateGraph(MessagesState)` ReAct 循环（`START → model ⇄ tools`，`recursion_limit=9`）。
+- **数据隔离与安全治理**：Python 服务不直连 MySQL，登录令牌仅透传给 Spring Boot 验权与读写业务数据；Redis 负责保存最近 8 轮对话历史（24h TTL）、预约草稿（15m TTL）、会话级并发锁（`409`）及提问限流（`12次/60s` → `429`）。
 
 ---
 
