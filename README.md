@@ -7,6 +7,12 @@
 
 ![系统架构图](docs/architecture.svg)
 
+## 界面预览
+
+<p align="center">
+  <img src="docs/home-preview.png" alt="校园优选主页预览" width="380" />
+</p>
+
 ## 功能一览
 
 | 模块 | 功能 |
