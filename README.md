@@ -159,7 +159,7 @@ $env:CAMPUS_ASSISTANT_API_KEY = Read-Host "模型服务 API Key" -MaskInput
 
 Nginx 将 `/api/assistant/` 转发到 `8091`。若 Nginx 已在运行，重新加载配置后，登录并打开 [智能客服页](http://127.0.0.1:8080/assistant.html)。可以先问一个商家的营业时间，再查询该店的优惠券，最后试填预约时间并检查确认卡。
 
-参考设计来自[语雀示例](https://www.yuque.com/kdoxioc/rpr45k/pgwrgrp2efa6nu1n)。客服服务使用 [LangChain 工具](https://docs.langchain.com/oss/python/langchain/tools)和 [LangGraph 状态图](https://docs.langchain.com/oss/python/langgraph/graph-api)。
+客服服务使用 [LangChain 工具](https://docs.langchain.com/oss/python/langchain/tools)和 [LangGraph 状态图](https://docs.langchain.com/oss/python/langgraph/graph-api)。
 
 ## 主要接口
 
