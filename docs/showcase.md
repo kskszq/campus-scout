@@ -80,7 +80,13 @@ mysql -u root -p -D campus_scout -e "
 "
 ```
 
-### 3.3 工具测试与并发压测方式
+### 3.3 优化效果对比与 JMeter 并发压测示意
+
+改造前采用「同步分布式锁 + 直连 MySQL 查库存/下单」，高并发下受限于数据库行锁争用与串行 I/O；改造为 **「AOP 滑动窗口限流 + Redis Lua 原子预扣 + Outbox/Kafka 异步削峰」** 后，请求路径不再依赖 MySQL 写入，响应延迟与吞吐量均有数量级提升（以下为 200 并发 / 100 库存场景的基准参考示意，实际数值因本机硬件配置而异）：
+
+![秒杀架构优化前后性能对比示意](screenshots/seckill-before-after.svg)
+
+![Apache JMeter 200 并发压测聚合报告与结果树参考示意](screenshots/jmeter-demo-report.svg)
 
 1. **自动化单元测试（无需外部环境即可验证 Outbox 与限流切面）**：
    ```powershell

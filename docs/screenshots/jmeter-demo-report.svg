@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 440" width="980" height="440" role="img" aria-label="Apache JMeter 秒杀压测聚合报告与结果树参考演示视图">
+  <style>
+    .win-bg { fill: #f8fafc; stroke: #cbd5e1; }
+    .titlebar { fill: #1e293b; }
+    .toolbar { fill: #f1f5f9; stroke: #e2e8f0; }
+    .panel { fill: #ffffff; stroke: #cbd5e1; }
+    .th { fill: #f1f5f9; }
+    .row-alt { fill: #f8fafc; }
+    .row-hi { fill: #f0fdf4; }
+    .code-bg { fill: #0f172a; }
+    .pill-ok { fill: #dcfce7; stroke: #86efac; }
+    .pill-warn { fill: #fef3c7; stroke: #fcd34d; }
+    .pill-429 { fill: #fee2e2; stroke: #fca5a5; }
+
+    .t-white { fill: #f8fafc; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+    .t-main { fill: #0f172a; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+    .t-sub { fill: #475569; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+    .t-mono { fill: #1e293b; font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace; }
+    .t-code { fill: #e2e8f0; font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace; }
+    .t-code-green { fill: #4ade80; font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace; }
+    .t-code-amber { fill: #fbbf24; font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace; }
+    .t-code-red { fill: #f87171; font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace; }
+    .t-ok { fill: #15803d; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+    .t-warn { fill: #b45309; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+    .t-err { fill: #b91c1c; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+
+    @media (prefers-color-scheme: dark) {
+      .win-bg { fill: #0d1117; stroke: #30363d; }
+      .titlebar { fill: #161b22; }
+      .toolbar { fill: #161b22; stroke: #30363d; }
+      .panel { fill: #161b22; stroke: #30363d; }
+      .th { fill: #21262d; }
+      .row-alt { fill: #0d1117; }
+      .row-hi { fill: rgba(34, 197, 94, 0.1); }
+      .code-bg { fill: #090d13; }
+      .pill-ok { fill: rgba(34, 197, 94, 0.16); stroke: #22c55e; }
+      .pill-warn { fill: rgba(245, 158, 11, 0.16); stroke: #f59e0b; }
+      .pill-429 { fill: rgba(239, 68, 68, 0.16); stroke: #ef4444; }
+
+      .t-main { fill: #e6edf3; }
+      .t-sub { fill: #8b949e; }
+      .t-mono { fill: #c9d1d9; }
+      .t-ok { fill: #4ade80; }
+      .t-warn { fill: #fbbf24; }
+      .t-err { fill: #fca5a5; }
+    }
+  </style>
+
+  <!-- Window Frame -->
+  <rect x="4" y="4" width="972" height="432" rx="10" class="win-bg" stroke-width="1.5" />
+  <path d="M 14 4 L 966 4 Q 976 4 976 14 L 976 38 L 4 38 L 4 14 Q 4 4 14 4 Z" class="titlebar" />
+
+  <!-- Window Dots & Title -->
+  <circle cx="24" cy="21" r="5.5" fill="#ef4444" />
+  <circle cx="42" cy="21" r="5.5" fill="#f59e0b" />
+  <circle cx="60" cy="21" r="5.5" fill="#22c55e" />
+  <text x="82" y="25" font-size="12.5" font-weight="600" class="t-white">Apache JMeter 5.6 — 秒杀抢购.jmx（200 并发线程 / Ramp-Up 1s · 压测效果参考演示）</text>
+
+  <!-- Sub-toolbar -->
+  <rect x="5" y="38" width="970" height="30" class="toolbar" stroke-width="1" />
+  <text x="20" y="57" font-size="11.5" class="t-mono">Target: POST http://127.0.0.1:8080/api/voucher-order/seckill/2   |   Header: authorization=${token} (CSV Data Set)</text>
+
+  <!-- Section 1: Aggregate Report Table -->
+  <rect x="18" y="80" width="944" height="142" rx="8" class="panel" stroke-width="1.2" />
+  <text x="32" y="102" font-size="13" font-weight="700" class="t-main">聚合报告（Aggregate Report — 优化前后同场景参考对比）</text>
+
+  <!-- Table Header -->
+  <rect x="28" y="112" width="924" height="28" rx="4" class="th" />
+  <text x="40" y="130" font-size="11.5" font-weight="700" class="t-main">Label（压测方案）</text>
+  <text x="340" y="130" text-anchor="middle" font-size="11.5" font-weight="700" class="t-main"># Samples</text>
+  <text x="435" y="130" text-anchor="middle" font-size="11.5" font-weight="700" class="t-main">Average</text>
+  <text x="530" y="130" text-anchor="middle" font-size="11.5" font-weight="700" class="t-main">Median</text>
+  <text x="625" y="130" text-anchor="middle" font-size="11.5" font-weight="700" class="t-main">95% Line</text>
+  <text x="720" y="130" text-anchor="middle" font-size="11.5" font-weight="700" class="t-main">99% Line</text>
+  <text x="850" y="130" text-anchor="middle" font-size="11.5" font-weight="700" class="t-main">Throughput (QPS)</text>
+
+  <!-- Row 1: Before -->
+  <rect x="28" y="142" width="924" height="34" class="row-alt" />
+  <text x="40" y="163" font-size="11.8" class="t-sub">优化前 · 同步锁直连 MySQL 秒杀</text>
+  <text x="340" y="163" text-anchor="middle" font-size="12" class="t-mono">1000</text>
+  <text x="435" y="163" text-anchor="middle" font-size="12" class="t-mono">420 ms</text>
+  <text x="530" y="163" text-anchor="middle" font-size="12" class="t-mono">385 ms</text>
+  <text x="625" y="163" text-anchor="middle" font-size="12" class="t-mono">960 ms</text>
+  <text x="720" y="163" text-anchor="middle" font-size="12" class="t-mono">1280 ms</text>
+  <text x="850" y="163" text-anchor="middle" font-size="12" class="t-mono">380.4 /sec</text>
+
+  <!-- Row 2: After -->
+  <rect x="28" y="178" width="924" height="36" rx="4" class="row-hi" />
+  <text x="40" y="200" font-size="11.8" font-weight="700" class="t-ok">优化后 · 滑窗限流 + Redis Lua + Kafka</text>
+  <text x="340" y="200" text-anchor="middle" font-size="12" font-weight="700" class="t-mono">1000</text>
+  <text x="435" y="200" text-anchor="middle" font-size="12" font-weight="700" class="t-ok">28 ms</text>
+  <text x="530" y="200" text-anchor="middle" font-size="12" font-weight="700" class="t-ok">24 ms</text>
+  <text x="625" y="200" text-anchor="middle" font-size="12" font-weight="700" class="t-ok">58 ms</text>
+  <text x="720" y="200" text-anchor="middle" font-size="12" font-weight="700" class="t-ok">76 ms</text>
+  <text x="850" y="200" text-anchor="middle" font-size="12" font-weight="700" class="t-ok">2450.2 /sec (↑6.4×)</text>
+
+  <!-- Section 2: View Results Tree (Left List + Right Response JSON) -->
+  <rect x="18" y="234" width="944" height="188" rx="8" class="panel" stroke-width="1.2" />
+  <text x="32" y="256" font-size="13" font-weight="700" class="t-main">察看结果树（View Results Tree — 典型并发响应样本）</text>
+
+  <!-- Left Sample List -->
+  <rect x="30" y="268" width="380" height="38" rx="6" class="pill-ok" stroke-width="1" />
+  <text x="42" y="285" font-size="11.5" font-weight="700" class="t-ok">✓ [200 OK] Thread-014 · 首次抢购成功</text>
+  <text x="42" y="300" font-size="10.8" class="t-sub">Load time: 21ms · 返回唯一订单 ID，异步入 Kafka</text>
+
+  <rect x="30" y="314" width="380" height="38" rx="6" class="pill-warn" stroke-width="1" />
+  <text x="42" y="331" font-size="11.5" font-weight="700" class="t-warn">! [200 OK] Thread-087 · 同用户并发防重</text>
+  <text x="42" y="346" font-size="10.8" class="t-sub">Load time: 16ms · seckill.lua 命中一人一单拦截</text>
+
+  <rect x="30" y="360" width="380" height="38" rx="6" class="pill-429" stroke-width="1" />
+  <text x="42" y="377" font-size="11.5" font-weight="700" class="t-err">✕ [429 Too Many Requests] Thread-152 · 触发限流</text>
+  <text x="42" y="392" font-size="10.8" class="t-sub">Load time: 9ms · 超过用户级 5次/10s 滑窗阈值</text>
+
+  <!-- Right Response Data Preview -->
+  <rect x="426" y="268" width="522" height="138" rx="7" class="code-bg" />
+  <text x="440" y="288" font-size="11" class="t-code-green">// 样本 1：抢购受理成功 (HTTP 200)</text>
+  <text x="440" y="305" font-size="11.2" class="t-code">{"success": true, "data": 482910562184937473}</text>
+
+  <text x="440" y="330" font-size="11" class="t-code-amber">// 样本 2：一人一单防重拦截 (HTTP 200)</text>
+  <text x="440" y="347" font-size="11.2" class="t-code">{"success": false, "errorMsg": "不能重复下单"}</text>
+
+  <text x="440" y="372" font-size="11" class="t-code-red">// 样本 3：AOP 滑动窗口限流保护 (HTTP 429)</text>
+  <text x="440" y="389" font-size="11.2" class="t-code">{"success": false, "errorMsg": "抢券操作过于频繁，请稍后再试"}</text>
+</svg>
